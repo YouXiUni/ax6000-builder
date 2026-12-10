@@ -447,7 +447,16 @@ jobs:
           if [ -z "$JOBS" ]; then JOBS="$(nproc)"; fi
           echo "并行度: $JOBS"
           date
-          make -j"$JOBS"
+          set -o pipefail
+          mkdir -p logs
+          free -h
+          df -h .
+          if ! make -j"$JOBS" V=s BUILD_LOG=1 2>&1 | tee build-parallel.log; then
+            echo "::warning::并行编译失败，使用单线程详细日志重试，以定位首个实际错误"
+            free -h
+            df -h .
+            make -j1 V=s BUILD_LOG=1 2>&1 | tee build-serial.log
+          fi
           date
 
       - name: 编译失败时输出错误日志
@@ -458,6 +467,18 @@ jobs:
           ls -lt logs/ 2>/dev/null | head -20 || true
           echo "===== 报错片段 ====="
           grep -rn -i -E "error:|Error [0-9]+|\*\*\* \[" logs/ 2>/dev/null | tail -80 || true
+
+      - name: 保存编译诊断日志
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            immortalwrt/build-parallel.log
+            immortalwrt/build-serial.log
+            immortalwrt/logs/
+          retention-days: 7
+          if-no-files-found: warn
 
       # ------------------------------------------------------------------
       # 8. 校验内核 eBPF 是否真的打开（.config 里写了不等于编译进内核）
