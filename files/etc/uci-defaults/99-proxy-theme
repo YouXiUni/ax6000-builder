@@ -1,0 +1,11 @@
+#!/bin/sh
+uci set luci.main.mediaurlbase='/luci-static/argon'
+uci commit luci
+# Preinstalled only: the user must supply a subscription and choose one service.
+uci -q set passwall.@global[0].enabled='0'
+uci -q commit passwall
+uci -q set openclash.config.enable='0'
+uci -q set openclash.config.core_type='Meta'
+uci -q set openclash.config.core_version='linux-arm64'
+uci -q commit openclash
+exit 0

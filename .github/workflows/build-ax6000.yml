@@ -243,8 +243,12 @@ jobs:
       - name: 更新并安装 feeds
         run: |
           cd "$SOURCE_DIR"
+          bash ../builder/scripts/setup-proxy-feeds.sh
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          ./scripts/feeds install -f -a -p passwall_packages
+          ./scripts/feeds install -f -a -p passwall_luci
+          ./scripts/feeds install -f -a -p openclash
 
       - name: 定制脚本 part1（feeds / 包调整）
         run: |
@@ -301,6 +305,10 @@ jobs:
           # 该脚本内部会：注入内核符号 → 加候选包 → make defconfig（两轮）
           #                → 回读 .config 自检 eBPF 开关，不通过直接 fail
           bash ../builder/scripts/diy-part2.sh
+          bash ../builder/scripts/install-openclash-core.sh
+          for p in luci-theme-argon luci-app-passwall luci-app-openclash xray-core sing-box; do
+            grep -qx "CONFIG_PACKAGE_${p}=y" .config || { echo "::error::Missing required package: $p"; exit 1; }
+          done
 
           # ----------------------------------------------------------------
           # 自定义文件覆盖层 —— 目标目录必须是 $(TOPDIR)/files
@@ -385,7 +393,7 @@ jobs:
           log "===== 故意不编入（用户刷机后自行安装官方版本）====="
           # momo 也一起查：momo 是 sing-box 的 LuCI 面板，与 sing-box 同属
           # 「用户自装」策略，写在这里防止哪天手滑加进 .config。
-          for p in sing-box luci-app-homeproxy luci-i18n-homeproxy-zh-cn \
+          for p in luci-app-homeproxy luci-i18n-homeproxy-zh-cn \
                    momo luci-app-momo luci-i18n-momo-zh-cn; do
             if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
               log "  [!] $p  被编入了（预期是不选）"
@@ -572,7 +580,7 @@ jobs:
                        msd_lite luci-app-msd_lite luci-i18n-msd_lite-zh-cn \
                        vlmcsd luci-app-vlmcsd luci-i18n-vlmcsd-zh-cn \
                        luci-app-eqos-mtk luci-app-turboacc-mtk \
-                       luci-app-mtwifi-cfg luci-theme-argon; do
+                       luci-app-mtwifi-cfg luci-theme-argon luci-app-passwall luci-app-openclash xray-core sing-box; do
                 # manifest 格式是「包名 - 版本」，用前缀 + 分隔符精确匹配，
                 # 避免 luci-app-ttyd 命中 luci-app-ttyd-something 之类
                 if grep -qE "^${p} - " "$MAN"; then
@@ -583,7 +591,7 @@ jobs:
               done
               echo
               echo "---- 应排除项实测（出现即异常）----"
-              for p in sing-box luci-app-homeproxy momo luci-app-momo \
+              for p in luci-app-homeproxy momo luci-app-momo \
                        smartdns luci-app-smartdns ip-tiny sqm-scripts nlbwmon; do
                 if grep -qE "^${p} - " "$MAN"; then
                   echo "  [!] $p  ← 意外进固件了（预期是不选）"
@@ -838,7 +846,7 @@ jobs:
             HNAT/WARP 硬件加速（`kmod-mediatek_hnat` / `kmod-warp`）、eBPF/BTF、
             ${{ steps.prep.outputs.pkg_note }}
 
-            > 说明：`sing-box` / `momo` / `homeproxy` **按需不预装** —— 固件已预置它们的
+            > 预装 Argon、PassWall（Xray / Sing-box）和 OpenClash（Meta ARM64 内核）。`momo` / `homeproxy` **按需不预装** —— 固件已预置它们的
             > 全部内核模块依赖（`kmod-nft-queue` / `kmod-nfnetlink-queue` / `kmod-netlink-diag` /
             > `ip-full` / `kmod-dummy`），刷机后自行安装官方版本即可。
             > `smartdns` 也已按要求移除，DNS 走 `dnsmasq-full`。

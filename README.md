@@ -1,4 +1,11 @@
 # 红米 AX6000 自编译固件（ImmortalWrt 25.12 + MTK 闭源驱动）
+## 当前用户定制（2026-12-10）
+
+- 默认 Argon 主题，预装 PassWall 中文界面与 Xray / Sing-box。
+- 预装 OpenClash 与 ARM64 Meta 内核，内核来源及 SHA256 写入固件的 `/usr/share/ax6000-builder/openclash-core.txt`。
+- 两个代理服务默认关闭；导入自己的订阅后选择一个启用。
+- 默认使用 mtkuboot 布局；刷写前须核验设备布局与产物兼容性。
+- 本地仅完成脚本静态检查；须以 GitHub Actions 实编结果为准。下方旧记录中“不预装 sing-box”的说明已被本次定制替代。
 
 用 GitHub Actions 云端编译 **chasey-dev/immortalwrt-mt798x-rebase**（`25.12` 分支）源码，
 产出红米 AX6000（RB06 / MT7986A）可刷固件。不用本机装 Linux、不吃本机资源。

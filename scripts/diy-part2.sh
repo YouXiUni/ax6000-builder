@@ -265,7 +265,7 @@ done
 
 echo
 echo "  ---- sing-box / momo 本体（故意不编入，用户自行安装） ----"
-for p in sing-box luci-app-homeproxy luci-i18n-homeproxy-zh-cn momo luci-app-momo luci-i18n-momo-zh-cn; do
+for p in luci-app-homeproxy luci-i18n-homeproxy-zh-cn momo luci-app-momo luci-i18n-momo-zh-cn; do
   if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
     echo "  [WARN] $p 被编入了（预期是不选）"
   else
