@@ -255,6 +255,7 @@ jobs:
           chmod +x builder/scripts/*.sh
           cd "$SOURCE_DIR"
           bash ../builder/scripts/diy-part1.sh
+          bash ../builder/scripts/fix-rust-llvm.sh
 
       # ------------------------------------------------------------------
       # 5. 应用 .config 并校验 profile
@@ -444,7 +445,7 @@ jobs:
         run: |
           cd "$SOURCE_DIR"
           JOBS="${{ github.event.inputs.make_jobs }}"
-          if [ -z "$JOBS" ]; then JOBS="$(nproc)"; fi
+          if [ -z "$JOBS" ]; then JOBS=2; fi
           echo "并行度: $JOBS"
           date
           set -o pipefail
